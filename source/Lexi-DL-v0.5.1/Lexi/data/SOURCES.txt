@@ -1,0 +1,3 @@
+words.txt: derived from the CMU Pronouncing Dictionary (cmudict Python distribution 1.1.3), retaining unique ASCII alphabetic entries in lowercase. See CMUdict-LICENSE.txt.
+frequency.txt: copied from TextBlob's en/en-spelling.txt. Its embedded header credits Project Gutenberg public-domain books, Wiktionary and British National Corpus frequency lists, and http://norvig.com/big.txt. See TextBlob-LICENSE.txt.
+custom_words.txt: project-specific user-editable terms.

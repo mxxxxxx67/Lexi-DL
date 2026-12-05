@@ -1,0 +1,361 @@
+approach	advance toward	move toward	draw near
+advance toward	approach	move toward	draw near
+move toward	approach	advance toward	draw near
+draw near	approach	advance toward	move toward
+approaches	moves toward	advances toward	draws near	walks toward
+moves toward	approaches	advances toward	draws near	walks toward
+advances toward	approaches	moves toward	draws near
+draws near	approaches	moves toward	advances toward
+suspect	individual	person of interest	subject
+individual	suspect	person of interest	subject
+person of interest	suspect	individual	subject
+subject	suspect	individual	person of interest
+suspicious	questionable	dubious	unusual
+questionable	suspicious	dubious	unusual
+dubious	suspicious	questionable	unusual
+unusual	suspicious	questionable	dubious
+observe	watch	monitor	examine
+watch	observe	monitor	examine
+monitor	observe	watch	examine
+examine	observe	watch	monitor	investigate	inquire into	look into
+observes	watches	monitors	examines	notices	spots	detects	looks at	glances at
+watches	observes	monitors	examines
+monitors	observes	watches	examines
+examines	observes	watches	monitors	checks	inspects	verifies	searches	looks through	looks at	glances at
+look	glance	gaze	peer
+glance	look	gaze	peer
+gaze	look	glance	peer
+peer	look	glance	gaze
+looks	glances	gazes	peers
+glances	looks	gazes	peers
+gazes	looks	glances	peers
+peers	looks	glances	gazes
+quickly	rapidly	swiftly	promptly
+rapidly	quickly	swiftly	promptly
+swiftly	quickly	rapidly	promptly
+promptly	quickly	rapidly	swiftly
+slowly	gradually	steadily	deliberately
+gradually	slowly	steadily	deliberately
+steadily	slowly	gradually	deliberately
+deliberately	slowly	gradually	steadily
+carefully	cautiously	attentively	meticulously
+cautiously	carefully	attentively	meticulously
+attentively	carefully	cautiously	meticulously
+meticulously	carefully	cautiously	attentively
+says	states	remarks	responds
+states	says	remarks	responds
+remarks	says	states	responds
+responds	says	states	remarks
+said	stated	remarked	replied
+stated	said	remarked	replied
+remarked	said	stated	replied
+replied	said	stated	remarked
+ask	inquire	question	request
+inquire	ask	question	request
+question	ask	inquire	request
+request	ask	inquire	question	ask for	seek	solicit
+asks	inquires	questions	requests
+inquires	asks	questions	requests
+questions	asks	inquires	requests
+requests	asks	inquires	questions
+walks	proceeds	moves	steps
+proceeds	walks	moves	steps
+moves	walks	proceeds	steps
+steps	walks	proceeds	moves
+runs	sprints	rushes	dashes
+sprints	runs	rushes	dashes
+rushes	runs	sprints	dashes
+dashes	runs	sprints	rushes
+holds	grips	clutches	grasps
+grips	holds	clutches	grasps
+clutches	holds	grips	grasps
+grasps	holds	grips	clutches	grabs	seizes	takes hold of
+grabs	seizes	grasps	takes hold of
+seizes	grabs	grasps	takes hold of
+takes hold of	grabs	seizes	grasps
+places	sets	positions	puts
+sets	places	positions	puts
+positions	places	sets	puts
+puts	places	sets	positions
+takes	collects	retrieves	obtains
+collects	takes	retrieves	obtains
+retrieves	takes	collects	obtains
+obtains	takes	collects	retrieves
+checks	inspects	examines	verifies
+inspects	checks	examines	verifies	searches	looks through
+verifies	checks	inspects	examines
+searches	examines	inspects	looks through
+looks through	searches	examines	inspects
+finds	discovers	locates	identifies
+discovers	finds	locates	identifies
+locates	finds	discovers	identifies
+identifies	finds	discovers	locates
+help	assist	support	aid	assistance
+assist	help	support	aid
+support	help	assist	aid	assistance
+aid	help	assist	support	assistance
+need	require	necessitate
+require	need	necessitate
+necessitate	need	require
+important	significant	crucial	essential
+significant	important	crucial	essential	serious	grave	severe
+crucial	important	significant	essential
+essential	important	significant	crucial	necessary	required
+good	effective	sound	excellent
+effective	good	sound	excellent	successful	productive
+sound	good	effective	excellent
+excellent	good	effective	sound
+bad	poor	unfavorable	inadequate
+poor	bad	unfavorable	inadequate
+unfavorable	bad	poor	inadequate
+inadequate	bad	poor	unfavorable
+angry	irritated	frustrated	furious
+irritated	angry	frustrated	furious
+frustrated	angry	irritated	furious
+furious	angry	irritated	frustrated
+calm	composed	collected	relaxed
+composed	calm	collected	relaxed
+collected	calm	composed	relaxed
+relaxed	calm	composed	collected
+happy	pleased	delighted	content
+pleased	happy	delighted	content
+delighted	happy	pleased	content
+content	happy	pleased	delighted
+sad	unhappy	sorrowful	downcast
+unhappy	sad	sorrowful	downcast
+sorrowful	sad	unhappy	downcast
+downcast	sad	unhappy	sorrowful
+tired	weary	exhausted	fatigued
+weary	tired	exhausted	fatigued
+exhausted	tired	weary	fatigued
+fatigued	tired	weary	exhausted
+confused	puzzled	perplexed	uncertain
+puzzled	confused	perplexed	uncertain
+perplexed	confused	puzzled	uncertain
+uncertain	confused	puzzled	perplexed
+large	big	substantial	considerable
+big	large	substantial	considerable
+substantial	large	big	considerable
+considerable	large	big	substantial
+small	little	minor	compact
+little	small	minor	compact
+minor	small	little	compact
+compact	small	little	minor
+vehicle	car	automobile	motor vehicle
+car	vehicle	automobile	motor vehicle
+automobile	vehicle	car	motor vehicle
+motor vehicle	vehicle	car	automobile
+leave	depart	exit	withdraw
+depart	leave	exit	withdraw
+exit	leave	depart	withdraw
+withdraw	leave	depart	exit
+leaves	departs	exits	withdraws
+departs	leaves	exits	withdraws
+exits	leaves	departs	withdraws
+withdraws	leaves	departs	exits
+arrives	reaches	comes to
+reaches	arrives	comes to
+comes to	arrives	reaches
+notices	spots	detects	observes
+spots	notices	detects	observes
+detects	notices	spots	observes
+turns	rotates	pivots
+rotates	turns	pivots
+pivots	turns	rotates
+opens	unlocks	unseals
+unlocks	opens	unseals
+unseals	opens	unlocks
+closes	shuts	secures
+shuts	closes	secures
+secures	closes	shuts
+speaks	talks	addresses
+talks	speaks	addresses
+addresses	speaks	talks
+quietly	softly	silently
+softly	quietly	silently
+silently	quietly	softly
+loudly	audibly	at full volume
+audibly	loudly	at full volume
+at full volume	loudly	audibly
+serious	grave	significant	severe
+grave	serious	significant	severe
+severe	serious	grave	significant
+dangerous	hazardous	unsafe	risky
+hazardous	dangerous	unsafe	risky
+unsafe	dangerous	hazardous	risky
+risky	dangerous	hazardous	unsafe
+safe	secure	protected
+secure	safe	protected
+protected	safe	secure
+possible	feasible	plausible
+feasible	possible	plausible
+plausible	possible	feasible
+clear	plain	evident	unambiguous
+plain	clear	evident	unambiguous
+evident	clear	plain	unambiguous
+unambiguous	clear	plain	evident
+explain	clarify	describe	elaborate
+clarify	explain	describe	elaborate
+describe	explain	clarify	elaborate
+elaborate	explain	clarify	describe
+show	display	demonstrate	present
+display	show	demonstrate	present
+demonstrate	show	display	present
+present	show	display	demonstrate
+start	begin	commence	initiate
+begin	start	commence	initiate
+commence	start	begin	initiate
+initiate	start	begin	commence
+stop	cease	halt	discontinue
+cease	stop	halt	discontinue
+halt	stop	cease	discontinue
+discontinue	stop	cease	halt
+finish	complete	conclude	end
+complete	finish	conclude	end
+conclude	finish	complete	end
+end	finish	complete	conclude
+use	utilize	employ	apply
+utilize	use	employ	apply
+employ	use	utilize	apply
+apply	use	utilize	employ
+change	alter	modify	adjust
+alter	change	modify	adjust
+modify	change	alter	adjust
+adjust	change	alter	modify
+think	believe	consider	suppose
+believe	think	consider	suppose
+consider	think	believe	suppose
+suppose	think	believe	consider
+understand	comprehend	grasp	recognize
+comprehend	understand	grasp	recognize
+grasp	understand	comprehend	recognize
+recognize	understand	comprehend	grasp
+tell	inform	notify	advise
+inform	tell	notify	advise
+notify	tell	inform	advise
+advise	tell	inform	notify
+get	obtain	receive	acquire
+obtain	get	receive	acquire
+receive	get	obtain	acquire
+acquire	get	obtain	receive
+give	provide	offer	deliver
+provide	give	offer	deliver
+offer	give	provide	deliver
+deliver	give	provide	offer
+ask for	request	seek	solicit
+seek	request	ask for	solicit
+solicit	request	ask for	seek
+confirm	verify	validate	establish
+verify	confirm	validate	establish	ensure	make certain	guarantee
+validate	confirm	verify	establish
+establish	confirm	verify	validate
+immediately	at once	right away	without delay
+at once	immediately	right away	without delay
+right away	immediately	at once	without delay
+without delay	immediately	at once	right away
+however	nevertheless	nonetheless	yet
+nevertheless	however	nonetheless	yet
+nonetheless	however	nevertheless	yet
+yet	however	nevertheless	nonetheless
+because	since	as
+since	because	as
+as	because	since
+incident	event	occurrence	situation
+event	incident	occurrence	situation
+occurrence	incident	event	situation
+situation	incident	event	occurrence
+assistance	help	support	aid
+location	position	place	site
+position	location	place	site
+place	location	position	site
+site	location	position	place
+apprehend	arrest	detain	capture
+arrest	apprehend	detain	capture
+detain	apprehend	arrest	capture
+capture	apprehend	arrest	detain
+apprehended	arrested	detained	captured
+arrested	apprehended	detained	captured
+detained	apprehended	arrested	captured
+captured	apprehended	arrested	detained
+injured	hurt	wounded
+hurt	injured	wounded
+wounded	injured	hurt
+investigate	examine	inquire into	look into
+inquire into	investigate	examine	look into
+look into	investigate	examine	inquire into
+evidence	proof	indication	material
+proof	evidence	indication	material
+indication	evidence	proof	material
+material	evidence	proof	indication
+report	account	statement	notification
+account	report	statement	notification
+statement	report	account	notification
+notification	report	account	statement
+respond	reply	answer	react
+reply	respond	answer	react
+answer	respond	reply	react
+react	respond	reply	answer
+maintain	preserve	sustain	keep
+preserve	maintain	sustain	keep
+sustain	maintain	preserve	keep
+keep	maintain	preserve	sustain
+ensure	verify	make certain	guarantee
+make certain	ensure	verify	guarantee
+guarantee	ensure	verify	make certain
+proceed	continue	advance	move forward
+continue	proceed	advance	move forward	remain	stay	persist
+advance	proceed	continue	move forward
+move forward	proceed	continue	advance
+remain	stay	continue	persist
+stay	remain	continue	persist
+persist	remain	stay	continue
+aware	conscious	mindful	informed
+conscious	aware	mindful	informed
+mindful	aware	conscious	informed
+informed	aware	conscious	mindful
+appropriate	suitable	proper	fitting
+suitable	appropriate	proper	fitting
+proper	appropriate	suitable	fitting
+fitting	appropriate	suitable	proper
+sufficient	adequate	enough
+adequate	sufficient	enough
+enough	sufficient	adequate
+necessary	required	essential
+required	necessary	essential
+familiar	known	recognizable
+known	familiar	recognizable
+recognizable	familiar	known
+difficult	challenging	demanding	hard
+challenging	difficult	demanding	hard
+demanding	difficult	challenging	hard
+hard	difficult	challenging	demanding
+easy	simple	straightforward
+simple	easy	straightforward
+straightforward	easy	simple
+accurate	precise	correct
+precise	accurate	correct
+correct	accurate	precise
+successful	effective	productive
+productive	effective	successful
+professional	formal	businesslike
+formal	professional	businesslike
+businesslike	professional	formal
+behavior	conduct	demeanor
+conduct	behavior	demeanor
+demeanor	behavior	conduct
+looks for	searches for	seeks	checks for
+searches for	looks for	seeks	checks for
+seeks	looks for	searches for	checks for
+checks for	looks for	searches for	seeks
+looks at	observes	examines	glances at
+glances at	looks at	observes	examines
+looks around	surveys the area	scans the surroundings
+surveys the area	looks around	scans the surroundings
+scans the surroundings	looks around	surveys the area
+walks toward	approaches	moves toward
+a lot	considerably	substantially
+considerably	a lot	substantially
+substantially	a lot	considerably
+right now	currently	at present
+currently	right now	at present
+at present	right now	currently

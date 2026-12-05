@@ -1,0 +1,4 @@
+#include "native_feed.hpp"
+#include <iostream>
+using namespace lexi;
+int main(){int n=0;auto check=[&](bool b){++n;if(!b){std::cerr<<"failed "<<n<<'\n';std::exit(1);}};NativeFeed f;NativeLine a{1,"A","hello",2,1,2},b{2,"B","hi",2,3,4},c{3,"C","test",4,5,6};check(f.update({a,b}).size()==2);check(f.update({a,b}).empty());check(f.update({b,c})==std::vector<NativeLine>{c});check(f.update({b,c,c})==std::vector<NativeLine>{c});f.reset();check(f.update({c}).size()==1);check(f.update({}).empty());check(f.update({a}).size()==1);check(native_payload_ok("/me waves."));check(native_payload_ok(std::string(128,'a')));check(!native_payload_ok(std::string(129,'a')));check(!native_payload_ok("a\nb"));check(!native_payload_ok(std::string("a\0b",3)));check(!native_payload_ok("   "));check(!native_payload_ok(""));std::cout<<n<<" checks passed\n";}

@@ -1,0 +1,21 @@
+SHA-256: bccdb297464bd382625635be25585df07a8fa6668bc0015650708e3eb4ffcd4b
+PASS  Exact client SHA-256
+PASS  PE32 x86 DLL
+PASS  PE timestamp, image size, and entry point
+PASS  Draw RVA 0x67870 executable + exact prefix
+PASS  OnLostDevice RVA 0x66C10 executable + exact prefix
+PASS  OnResetDevice RVA 0x67C40 executable + exact prefix
+PASS  Send RVA 0x69340 executable + exact prefix
+PASS  ProcessInput RVA 0x69410 executable + exact prefix
+PASS  SetCursorMode RVA 0xA0530 executable + exact prefix
+PASS  IsMenuVisible RVA 0xA0760 executable + exact prefix
+PASS  SetEditText RVA 0x85000 executable + exact prefix
+PASS  GetEditText RVA 0x850D0 executable + exact prefix
+PASS  RefChat RVA 0x2ACA10 writable mapped data; 138 address occurrences in .text
+PASS  RefInputBox RVA 0x2ACA14 writable mapped data; 70 address occurrences in .text
+PASS  RefDialog RVA 0x2AC9E0 writable mapped data; 17 address occurrences in .text
+PASS  RefScoreboard RVA 0x2AC9DC writable mapped data; 21 address occurrences in .text
+PASS  RefGame RVA 0x2ACA3C writable mapped data; 406 address occurrences in .text
+
+17/17 static checks passed.
+Static evidence only: no Windows compilation, live object layout or in-game runtime validation.

@@ -1,0 +1,3 @@
+DL-R1 profile hotfix: 17/17 static checks passed on the newly uploaded DLL. Earlier RC4-4 DLL rejected. All nine function prefixes are free of HIGHLOW relocations.
+Previous portable build: six suites passed; portable language and editor code unchanged and not rerun for this hotfix.
+The previous Windows build compiled and loaded according to user reports, but rejected the new client hash. The revised Windows build and native runtime have not been tested.
