@@ -35,6 +35,21 @@ jobs:
           "VCPKG_ROOT=$vcpkg" >> $env:GITHUB_ENV
           "LEXI_IMGUI_DIR=$imgui" >> $env:GITHUB_ENV
 
+      - name: Select Release Hunspell explicitly
+        shell: pwsh
+        working-directory: source/Lexi-DL-v0.5.1
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $libDir = Join-Path $env:VCPKG_ROOT 'installed/x86-windows-static/lib'
+          $lib = Get-ChildItem -LiteralPath $libDir -File | Where-Object { $_.Name -match '^(lib)?hunspell(-[0-9.]+)?\.lib$' } | Select-Object -First 1
+          if (-not $lib) { throw "Release Hunspell library not found in $libDir" }
+          Write-Host "Using Release Hunspell: $($lib.FullName)"
+          cmake -S . -B build-native -A Win32 "-DCMAKE_TOOLCHAIN_FILE=$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" -DVCPKG_TARGET_TRIPLET=x86-windows-static "-DLEXI_IMGUI_DIR=$env:LEXI_IMGUI_DIR" -DLEXI_BUILD_NATIVE=ON "-DLEXI_HUNSPELL_LIB:FILEPATH=$($lib.FullName)"
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          $cached = Select-String -Path build-native/CMakeCache.txt -Pattern '^LEXI_HUNSPELL_LIB:FILEPATH=' | Select-Object -First 1
+          if (-not $cached -or $cached.Line -match '[/\\]debug[/\\]') { throw 'Hunspell cache does not point to a Release library.' }
+          Write-Host $cached.Line
+
       - name: Compile and run tests
         shell: cmd
         working-directory: source/Lexi-DL-v0.5.1
