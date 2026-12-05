@@ -1,0 +1,48 @@
+name: Build Lexi DL (Windows x86)
+
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build:
+    runs-on: windows-2022
+    timeout-minutes: 60
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Extract Lexi source
+        shell: pwsh
+        run: |
+          Expand-Archive -LiteralPath 'Lexi-DL-v0.5.1-source.zip' -DestinationPath source -Force
+
+      - name: Install dependencies
+        shell: pwsh
+        run: |
+          $ErrorActionPreference = 'Stop'
+          $vcpkg = Join-Path $env:RUNNER_TEMP 'lexi-vcpkg'
+          $imgui = Join-Path $env:RUNNER_TEMP 'lexi-imgui'
+          git clone --depth 1 https://github.com/microsoft/vcpkg.git $vcpkg
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          git clone --depth 1 --branch v1.91.9b https://github.com/ocornut/imgui.git $imgui
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & (Join-Path $vcpkg 'bootstrap-vcpkg.bat') -disableMetrics
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          & (Join-Path $vcpkg 'vcpkg.exe') install sqlite3:x86-windows-static hunspell:x86-windows-static minhook:x86-windows-static
+          if ($LASTEXITCODE -ne 0) { exit $LASTEXITCODE }
+          "VCPKG_ROOT=$vcpkg" >> $env:GITHUB_ENV
+          "LEXI_IMGUI_DIR=$imgui" >> $env:GITHUB_ENV
+
+      - name: Compile and run tests
+        shell: cmd
+        working-directory: source/Lexi-DL-v0.5.1
+        run: call build_native.bat
+
+      - name: Upload compiled ASI and data
+        uses: actions/upload-artifact@v4
+        with:
+          name: Lexi-DL-v0.5.1-Windows-x86
+          path: source/Lexi-DL-v0.5.1/dist-native/
+          if-no-files-found: error
