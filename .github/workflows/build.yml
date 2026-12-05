@@ -2,21 +2,67 @@ name: Build Lexi DL (Windows x86)
 
 on:
   workflow_dispatch:
+  push:
+    branches: [lexi-source-migration]
 
 permissions:
   contents: read
 
 jobs:
+  migrate:
+    if: github.ref == 'refs/heads/lexi-source-migration'
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          ref: lexi-source-migration
+      - name: Import existing source archive without executing it
+        shell: bash
+        run: |
+          set -euo pipefail
+          if [ -f source/Lexi-DL-v0.5.1/CMakeLists.txt ]; then
+            echo "Source tree already exists."
+            exit 0
+          fi
+          python3 - <<'PY'
+          import pathlib, stat, zipfile
+          root = pathlib.Path("source")
+          with zipfile.ZipFile("Lexi-DL-v0.5.1-source.zip") as archive:
+              assert archive.testzip() is None
+              files = archive.infolist()
+              for entry in files:
+                  path = pathlib.PurePosixPath(entry.filename)
+                  if path.is_absolute() or ".." in path.parts or "\\" in entry.filename or not path.parts or path.parts[0] != "Lexi-DL-v0.5.1" or ".git" in path.parts or stat.S_ISLNK(entry.external_attr >> 16):
+                      raise ValueError(f"Unsafe archive entry: {entry.filename}")
+              archive.extractall(root)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -f -- source/Lexi-DL-v0.5.1
+          git diff --cached --stat
+          git commit -m "Import existing Lexi source archive as tracked files"
+          git push origin HEAD:lexi-source-migration
+
   build:
+    needs: migrate
+    if: ${{ always() && (needs.migrate.result == 'success' || needs.migrate.result == 'skipped') }}
     runs-on: windows-2022
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
+        with:
+          ref: ${{ github.ref == 'refs/heads/lexi-source-migration' && 'lexi-source-migration' || github.sha }}
+          persist-credentials: false
 
-      - name: Extract Lexi source
+      - name: Locate Lexi source
         shell: pwsh
         run: |
-          Expand-Archive -LiteralPath 'Lexi-DL-v0.5.1-source.zip' -DestinationPath source -Force
+          if (-not (Test-Path 'source/Lexi-DL-v0.5.1/CMakeLists.txt')) {
+            Expand-Archive -LiteralPath 'Lexi-DL-v0.5.1-source.zip' -DestinationPath source -Force
+          }
+          if (-not (Test-Path 'source/Lexi-DL-v0.5.1/CMakeLists.txt')) { throw 'Lexi source not found' }
 
       - name: Install dependencies
         shell: pwsh
