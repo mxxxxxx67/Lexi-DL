@@ -8,52 +8,18 @@ on:
 permissions:
   contents: read
 
-jobs:
-  migrate:
-    if: github.ref == 'refs/heads/lexi-source-migration'
-    runs-on: ubuntu-latest
-    permissions:
-      contents: write
-    steps:
-      - uses: actions/checkout@v4
-        with:
-          ref: lexi-source-migration
-      - name: Import existing source archive without executing it
-        shell: bash
-        run: |
-          set -euo pipefail
-          if [ -f source/Lexi-DL-v0.5.1/CMakeLists.txt ]; then
-            echo "Source tree already exists."
-            exit 0
-          fi
-          python3 - <<'PY'
-          import pathlib, stat, zipfile
-          root = pathlib.Path("source")
-          with zipfile.ZipFile("Lexi-DL-v0.5.1-source.zip") as archive:
-              assert archive.testzip() is None
-              files = archive.infolist()
-              for entry in files:
-                  path = pathlib.PurePosixPath(entry.filename)
-                  if path.is_absolute() or ".." in path.parts or "\\" in entry.filename or not path.parts or path.parts[0] != "Lexi-DL-v0.5.1" or ".git" in path.parts or stat.S_ISLNK(entry.external_attr >> 16):
-                      raise ValueError(f"Unsafe archive entry: {entry.filename}")
-              archive.extractall(root)
-          PY
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add -f -- source/Lexi-DL-v0.5.1
-          git diff --cached --stat
-          git commit -m "Import existing Lexi source archive as tracked files"
-          git push origin HEAD:lexi-source-migration
+concurrency:
+  group: lexi-windows-${{ github.ref }}
+  cancel-in-progress: true
 
+jobs:
   build:
-    needs: migrate
-    if: ${{ always() && (needs.migrate.result == 'success' || needs.migrate.result == 'skipped') }}
     runs-on: windows-2022
     timeout-minutes: 60
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.ref == 'refs/heads/lexi-source-migration' && 'lexi-source-migration' || github.sha }}
+          ref: ${{ github.sha }}
           persist-credentials: false
 
       - name: Locate Lexi source
@@ -101,9 +67,17 @@ jobs:
         working-directory: source/Lexi-DL-v0.5.1
         run: call build_native.bat
 
+      - name: Stamp test package with source revision
+        shell: pwsh
+        working-directory: source/Lexi-DL-v0.5.1
+        run: |
+          $actual = git rev-parse HEAD
+          if ($LASTEXITCODE -ne 0 -or $actual -ne $env:GITHUB_SHA) { throw 'Checkout SHA mismatch' }
+          Set-Content -Path dist-native/BUILD_COMMIT.txt -Value $actual -Encoding ascii
+
       - name: Upload compiled ASI and data
         uses: actions/upload-artifact@v4
         with:
-          name: Lexi-DL-v0.5.1-Windows-x86
+          name: Lexi-DL-Windows-x86-${{ github.sha }}
           path: source/Lexi-DL-v0.5.1/dist-native/
           if-no-files-found: error

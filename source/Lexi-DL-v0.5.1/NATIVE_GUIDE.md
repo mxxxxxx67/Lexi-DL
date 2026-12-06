@@ -14,7 +14,16 @@ Source archive commit `6d4db99ab41f19d1a6a7c6cd48f5878bd1e14b62` (archive dated 
 6. Start GTA on a private/test server first. Inspect `Lexi\native.log`. F8 should toggle stock chat (does not hot-unload or remove hooks); T/F6/F9 open the editor when compatible, Esc closes. Enter or Send explicitly submits one line via `CInput::ProcessInput`; no ghost text or unaccepted suggestions are sent. Maximum 128 encoded ANSI bytes. The stock edit box must be empty and its round-trip ANSI text must match before the dispatcher is invoked. No automated multi-message sending. Use the stock chat if the native alpha fails. Exit GTA before removing or replacing the ASI.
 7. For LanguageTool use the existing start_grammar.bat and the separately installed Java and LanguageTool distribution. AI is optional and only invoked via explicit confirmation; local models require a compatible localhost endpoint. Do not use remote AI with private chat unless authorized.
 
-## Acceptance testing (NOT performed here)
+## T-key hotfix: first in-game check
+
+Use the commit ID in `BUILD_COMMIT.txt` when reporting a result. The native package still ships disabled by default. After the opt-in and matching-DLL checks above, wait for Lexi's chat panel in normal gameplay, then:
+1. Tap T once. Lexi should open with no leading “t” and no stock edit box. Hold T to check repeats, release it, then type a word containing t to confirm normal input.
+2. Press Esc, check that game controls return, and try F6 and F9 separately. Use F8 to restore stock chat and confirm T opens the stock box; close it before switching back.
+3. Repeat after alt-tab, and check that an active scoreboard, pause menu, or server dialog keeps its own input. On a permitted private server, send one harmless test line and confirm it appears only once.
+
+If T still opens stock chat, note whether F6 opens Lexi and share the `Native queued shortcut hook...` and `Queued T...` lines from `Lexi/native.log`. If there are no renderer or hook lines, include the startup diagnostics. The shortcut logger does not record key streams or chat text.
+
+## Acceptance testing (not performed by CI)
 
 - Check stock behavior with NativeEnabled=0, missing/incorrect hash, and F8. Confirm no native hook activation without approval.
 - Test title screen, loading, reconnect, native dialog/password, scoreboard, pause menu, alt-tab, resolution changes, device lost/reset, quitting and another DirectX mod. Check camera/game controls restore after editor closes. If there is a crash, remove the ASI with the game closed.

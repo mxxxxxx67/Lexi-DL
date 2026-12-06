@@ -14,6 +14,7 @@
 #include <sampapi/0.3.DL-1/CScoreboard.h>
 #include <sampapi/0.3.DL-1/CGame.h>
 #include "native_feed.hpp"
+#include "native_chat_open.hpp"
 #include "editor_model.hpp"
 #include "grammar.hpp"
 #include "ai.hpp"
@@ -50,7 +51,9 @@ S pendingSubmission;
 constexpr UINT_PTR subclassId=0x4c455849;
 fs::path root,ini; HWND window=nullptr; IDirect3DDevice9* device=nullptr; ImGuiContext* context=nullptr;
 DWORD gameThread=0; bool enabled=true,opened=false,locked=false,ready=false,deviceLost=false,failed=false;
-bool suppressT=false,autoCorrect=true,learning=false,streamer=false,fade=false,record=false,grammarEnabled=true;
+HHOOK queueHook=nullptr; ChatOpenGesture openGesture; unsigned fallbackTScan=0;
+bool rendered=false;
+bool autoCorrect=true,learning=false,streamer=false,fade=false,record=false,grammarEnabled=true;
 int grammarPort=8081; S grammarLanguage="en-US",status,previous,checkedDraft; size_t alternative=0;
 Engine engine; EditorModel editor; NativeFeed feed; std::unique_ptr<Archive> archive; long long session=0;
 struct Row{NativeLine line;Message message;ULONGLONG received;bool saved=false;}; std::deque<Row> rows; std::map<S,int> unread; S channel="All"; char query[256]{}; std::vector<S> keywords; std::vector<S> history; int recall=-1; std::array<S,3> drafts; int slot=0; std::vector<Edit> issues,remote;
@@ -72,8 +75,8 @@ for(const auto& sig:lexi::client_profile::signatures){if(sig.rva+sig.size>nt->Op
 for(auto r:{0x2ACA10u,0x2ACA14u,0x2AC9E0u,0x2AC9DCu,0x2ACA3Cu})if(r+4>nt->OptionalHeader.SizeOfImage||!region((void*)(base+r),4))return false;return true;}
 bool modal(){auto d=dl::RefDialog();auto s=dl::RefScoreboard();auto g=dl::RefGame();return !valid(g)||(d&&(!valid(d)||d->m_bIsActive))||(s&&(!valid(s)||s->m_bIsEnabled))||g->IsMenuVisible();}
 void replaceDraft(const S& s){editor.select(0);editor.select(editor.draft.size(),true);editor.insert(s);}
-void closeEditor(){pendingSubmission.clear();opened=false;suppressT=false;if(locked){auto g=dl::RefGame();if(valid(g)&&g->m_nCursorMode==dl::CURSOR_LOCKCAMANDCONTROL&&!modal())g->SetCursorMode(dl::CURSOR_NONE,TRUE);locked=false;}std::ofstream f(root/"native-draft.txt",std::ios::binary);f<<editor.draft;}
-bool openEditor(){auto i=dl::RefInputBox();auto g=dl::RefGame();if(!enabled||!ready||modal()||!valid(i)||i->m_bEnabled||!valid(g)||g->m_nCursorMode!=dl::CURSOR_NONE)return false;g->SetCursorMode(dl::CURSOR_LOCKCAMANDCONTROL,FALSE);locked=true;opened=true;recall=-1;return true;}
+void closeEditor(){pendingSubmission.clear();opened=false;if(locked){auto g=dl::RefGame();if(valid(g)&&g->m_nCursorMode==dl::CURSOR_LOCKCAMANDCONTROL&&!modal())g->SetCursorMode(dl::CURSOR_NONE,TRUE);locked=false;}std::ofstream f(root/"native-draft.txt",std::ios::binary);f<<editor.draft;}
+bool openEditor(){auto i=dl::RefInputBox();auto g=dl::RefGame();if(!enabled||failed||!ready||!rendered||deviceLost||!device||FAILED(device->TestCooperativeLevel())||GetForegroundWindow()!=window||modal()||!valid(i)||i->m_bEnabled||!valid(g)||g->m_nCursorMode!=dl::CURSOR_NONE)return false;g->SetCursorMode(dl::CURSOR_LOCKCAMANDCONTROL,FALSE);locked=true;opened=true;recall=-1;return true;}
 void sendDraft(){if(!opened||modal())return;auto i=dl::RefInputBox();if(!valid(i)||i->m_bEnabled){status="Native input unavailable.";return;}auto draft=expand_alias(editor.draft,aliases);if(draft!=editor.draft){replaceDraft(draft);status="Alias expanded. Review the expanded command and press Send again.";return;}bool lossy=false;auto w=widen(draft,CP_UTF8);auto encoded=narrow(w,CP_ACP,&lossy);if(lossy||(!draft.empty()&&w.empty())||!native_payload_ok(encoded)){status="Use one nonempty line, at most 128 ANSI bytes; unsupported characters must be removed.";return;}
 // Defer the explicit action until ImGui has finished drawing. Never send a draft that changed.
 pendingSubmission=draft;}
@@ -90,7 +93,81 @@ bool lossy=false;auto w=widen(draft,CP_UTF8);auto encoded=narrow(w,CP_ACP,&lossy
 closeEditor();if(dl::RefInputBox()!=i||!valid(i)||i->m_bEnabled||modal()||!region(i->m_pEditbox,0x126)){status="Native input changed; draft retained.";return;}
 setText(i->m_pEditbox,encoded.c_str(),false);auto actual=readEdit();if(!actual||*actual!=encoded){setText(i->m_pEditbox,"",false);status="Native edit box did not preserve the message; draft retained.";return;}
 i->ProcessInput();history.push_back(draft);if(history.size()>100)history.erase(history.begin());if(learning){engine.learn(draft);if(archive){auto part=engine.split(draft);if(part.editable)archive->learn(scopeName,part.body);}}replaceDraft("");std::ofstream(root/"native-draft.txt",std::ios::trunc);status="Submitted through native CInput::ProcessInput (server acceptance not confirmed).";}
-LRESULT CALLBACK subclass(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR,DWORD_PTR){if(GetCurrentThreadId()!=gameThread||!ready)return DefSubclassProc(h,msg,w,l);try{ContextGuard guard;ImGui::SetCurrentContext(context);if(msg==WM_KEYDOWN&&!(l&(1u<<30))&&w==VK_F8&&!modal()){if(opened)closeEditor();enabled=!enabled;return 0;}if(!enabled||failed)return DefSubclassProc(h,msg,w,l);if(msg==WM_KILLFOCUS&&opened){closeEditor();return DefSubclassProc(h,msg,w,l);}if(!opened&&msg==WM_KEYDOWN&&!(l&(1u<<30))&&(w=='T'||w==VK_F6||w==VK_F9)&&openEditor()){suppressT=w=='T';return 0;}if(opened){if(modal()){closeEditor();return DefSubclassProc(h,msg,w,l);}if(msg==WM_KEYDOWN&&w==VK_ESCAPE){closeEditor();return 0;}if(msg==WM_CHAR&&suppressT){suppressT=false;if(w=='t'||w=='T')return 0;}if(msg==WM_KEYUP&&w=='T')suppressT=false;ImGui_ImplWin32_WndProcHandler(h,msg,w,l);if((msg>=WM_KEYFIRST&&msg<=WM_KEYLAST)||(msg>=WM_MOUSEFIRST&&msg<=WM_MOUSELAST)||msg==WM_SYSKEYDOWN||msg==WM_SYSKEYUP)return 0;}}catch(...){failed=true;enabled=false;try{if(opened)closeEditor();}catch(...){}}return DefSubclassProc(h,msg,w,l);}
+bool openKey(WPARAM key){return key=='T'||key==VK_F6||key==VK_F9;}
+bool unmodifiedOpen(){return !(GetKeyState(VK_CONTROL)&0x8000)&&!(GetKeyState(VK_MENU)&0x8000);}
+void inputFailure(){failed=true;enabled=false;openGesture.reset();try{if(opened)closeEditor();note("Native input exception; stock chat restored.");}catch(...){}}
+
+// Observe only this game's own foreground window and only messages removed
+// from its queue. Consuming a successful opener here precedes TranslateMessage
+// and DispatchMessage; a later window procedure cannot open stock chat for it.
+LRESULT CALLBACK gameQueue(int code,WPARAM removed,LPARAM param){
+    if(code==HC_ACTION&&removed==PM_REMOVE&&param&&ready){
+        auto& msg=*reinterpret_cast<MSG*>(param);
+        if(msg.hwnd==window&&GetForegroundWindow()==window){
+            try{
+                if(msg.message==WM_KEYDOWN&&openKey(msg.wParam)&&enabled&&!failed){
+                    const auto key=static_cast<unsigned>(msg.wParam);
+                    const bool repeat=(msg.lParam&(1u<<30))!=0;
+                    const bool mayOpen=!repeat&&!opened&&unmodifiedOpen();
+                    const bool accepted=mayOpen&&openEditor();
+                    if(openGesture.down(key,repeat,mayOpen,accepted)){
+                        msg.message=WM_NULL; msg.wParam=0; msg.lParam=0;
+                        if(accepted)note(key=='T'?"Editor opened by queued T.":"Editor opened by queued alternate shortcut.");
+                    }else if(mayOpen&&key=='T'){
+                        note("Queued T passed to stock: Lexi editor was not available.");
+                    }
+                }else if(msg.message==WM_KEYUP&&openKey(msg.wParam)&&openGesture.up(static_cast<unsigned>(msg.wParam))){
+                    if(msg.wParam=='T')fallbackTScan=0;
+                    msg.message=WM_NULL; msg.wParam=0; msg.lParam=0;
+                }
+            }catch(...){inputFailure();}
+        }
+    }
+    return CallNextHookEx(nullptr,code,removed,param);
+}
+LRESULT CALLBACK subclass(HWND h,UINT msg,WPARAM w,LPARAM l,UINT_PTR,DWORD_PTR){
+    if(GetCurrentThreadId()!=gameThread||!ready)return DefSubclassProc(h,msg,w,l);
+    if(msg==WM_NCDESTROY){
+        if(queueHook){UnhookWindowsHookEx(queueHook);queueHook=nullptr;}
+        RemoveWindowSubclass(h,subclass,subclassId);
+        ready=false; failed=true; openGesture.reset();
+        return DefSubclassProc(h,msg,w,l);
+    }
+    try{
+        ContextGuard guard;ImGui::SetCurrentContext(context);
+        if(msg==WM_KILLFOCUS){openGesture.reset();fallbackTScan=0;if(opened)closeEditor();return DefSubclassProc(h,msg,w,l);}
+        if(msg==WM_KEYDOWN&&!(l&(1u<<30))&&w==VK_F8&&!modal()&&GetForegroundWindow()==h){
+            if(opened)closeEditor();
+            openGesture.reset();fallbackTScan=0;enabled=!enabled;return 0;
+        }
+        if(!enabled||failed)return DefSubclassProc(h,msg,w,l);
+        // Retain the subclass opener for directly dispatched messages and when
+        // installation of the queued path fails.
+        if(msg==WM_KEYDOWN&&openKey(w)){
+            const auto key=static_cast<unsigned>(w);
+            const bool repeat=(l&(1u<<30))!=0;
+            if(!repeat&&key=='T')fallbackTScan=0;
+            const bool mayOpen=!repeat&&!opened&&unmodifiedOpen();
+            const bool accepted=mayOpen&&openEditor();
+            if(openGesture.down(key,repeat,mayOpen,accepted)){
+                if(accepted&&key=='T')fallbackTScan=static_cast<unsigned>(l>>16)&0x1ffu;
+                return 0;
+            }
+        }
+        if(msg==WM_CHAR&&fallbackTScan&&((static_cast<unsigned>(l>>16)&0x1ffu)==fallbackTScan)&&(w=='t'||w=='T'))return 0;
+        if(msg==WM_KEYUP&&openKey(w)){
+            if(w=='T')fallbackTScan=0;
+            if(openGesture.up(static_cast<unsigned>(w)))return 0;
+        }
+        if(opened){
+            if(modal()){closeEditor();return DefSubclassProc(h,msg,w,l);}
+            if(msg==WM_KEYDOWN&&w==VK_ESCAPE){closeEditor();return 0;}
+            ImGui_ImplWin32_WndProcHandler(h,msg,w,l);
+            if((msg>=WM_KEYFIRST&&msg<=WM_KEYLAST)||(msg>=WM_MOUSEFIRST&&msg<=WM_MOUSELAST)||msg==WM_SYSKEYDOWN||msg==WM_SYSKEYUP)return 0;
+        }
+    }catch(...){inputFailure();}
+    return DefSubclassProc(h,msg,w,l);
+}
 S stamp(int t){std::time_t tm=t;std::tm local{};char b[32]{};if(localtime_s(&local,&tm)==0)std::strftime(b,sizeof b,"%H:%M:%S",&local);return b;}
 ImVec4 color(uint32_t c,float alpha=1){return ImVec4(((c>>16)&255)/255.f,((c>>8)&255)/255.f,(c&255)/255.f,alpha);}
 void capture(dl::CChat* chat){std::vector<NativeLine> snapshot;for(const auto& e:chat->m_entry){if(e.m_nType==0||(!e.m_szText[0]&&!e.m_szPrefix[0]))continue;snapshot.push_back({e.m_timestamp,utf8(bounded(e.m_szPrefix)),utf8(bounded(e.m_szText)),e.m_nType,e.m_textColor,e.m_prefixColor});}for(auto& l:feed.update(std::move(snapshot))){auto m=parse_message("["+stamp(l.time)+"] "+l.prefix+(l.prefix.empty()?"":" ")+l.text);if(m.channel!=channel&&channel!="All")++unread[m.channel];if(record&&archive)archive->append(session,m);rows.push_back({l,m,GetTickCount64()});if(rows.size()>2000)rows.pop_front();}}
@@ -109,11 +186,11 @@ void drawUI(){auto& io=ImGui::GetIO();ImGui::SetNextWindowPos({12,12},ImGuiCond_
 float feedHeight=opened?155.f:180.f;ImGui::BeginChild("feed",{0,feedHeight},true);bool bottom=ImGui::GetScrollY()>=ImGui::GetScrollMaxY()-3;int id=0;for(auto& r:rows){++id;if(rows.size()>400&&size_t(id)<=rows.size()-400)continue;if(streamer&&r.message.channel=="PM")continue;if(channel!="All"&&r.message.channel!=channel)continue;if(query[0]&&lower(r.message.text).find(lower(query))==S::npos)continue;float alpha=fade&&!opened&&GetTickCount64()-r.received>30000?.42f:1.f;ImGui::PushID(id);ImGui::TextColored({.55f,.57f,.62f,alpha},"%s",r.message.stamp.c_str());ImGui::SameLine();if(r.saved){ImGui::TextDisabled("*");ImGui::SameLine();}if(!r.line.prefix.empty()){ImGui::TextColored(color(r.line.prefix_color,alpha),"%s",r.line.prefix.c_str());ImGui::SameLine();}ImGui::PushStyleColor(ImGuiCol_Text,matches_keywords(r.message.text,keywords)?ImVec4(1.f,.8f,.4f,alpha):color(r.line.text_color,alpha));ImGui::PushTextWrapPos(0);ImGui::TextUnformatted(r.line.text.c_str());ImGui::PopTextWrapPos();ImGui::PopStyleColor();if(opened&&ImGui::BeginPopupContextItem("message")){if(ImGui::MenuItem("Copy message"))ImGui::SetClipboardText(r.message.text.c_str());if(ImGui::MenuItem(r.saved?"Unbookmark":"Bookmark"))r.saved=!r.saved;auto player=player_name(r.message),pid=player_id(r.message);if(!player.empty()){if(ImGui::MenuItem("Copy player name"))ImGui::SetClipboardText(player.c_str());if(ImGui::MenuItem("Search player"))strncpy_s(query,sizeof query,player.c_str(),_TRUNCATE);}if(!pid.empty()&&ImGui::MenuItem("Prepare PM"))changeDraft("/pm "+pid+" ");if(ImGui::MenuItem("Use as AI context")){aiResult.clear();aiTask=r.message.text;}ImGui::EndPopup();}ImGui::PopID();}if((bottom||!opened)&&!rows.empty())ImGui::SetScrollHereY(1);ImGui::EndChild();if(opened){drawEditor();ImGui::TextDisabled("%zu UTF-8 bytes | Native limit: 128 ANSI bytes | %s",editor.draft.size(),detect_mode(editor.draft).c_str());ImGui::SetNextItemWidth(150);ImGui::Combo("##mode",&mode,modes,IM_ARRAYSIZE(modes));ImGui::SameLine();if(ImGui::Button("Correct"))changeDraft(smart_correct(engine,editor.draft,true));ImGui::SameLine();if(ImGui::Button("Rewrite"))changeDraft(engine.rewrite(editor.draft,mode?modes[mode]:detect_mode(editor.draft)));ImGui::SameLine();if(ImGui::Button("Send"))sendDraft();ImGui::SameLine();if(ImGui::Button("Close"))closeEditor();ImGui::SameLine();if(ImGui::Button("AI"))ImGui::OpenPopup("AI assistance");
 for(int i=0;i<3;++i){ImGui::PushID(i);if(ImGui::SmallButton(("Draft "+std::to_string(i+1)).c_str())&&i!=slot){drafts[slot]=editor.draft;slot=i;changeDraft(drafts[slot]);}ImGui::SameLine();ImGui::PopID();}ImGui::NewLine();if(ImGui::BeginPopup("AI assistance")){ImGui::TextWrapped("Explicit request only. Remote AI sends the draft and any selected chat context to the configured provider.");ImGui::Checkbox("Local model",&localAI);ImGui::InputText("Model",localAI?localModel:aiModel,128);static int task=0;const char* tasks[]={"Rephrase","Grammar","Translation","Synonyms","Summarize","Reply","Semantic search","Tutor"};ImGui::Combo("Task",&task,tasks,8);ImGui::TextWrapped("Context: %s",aiTask.empty()?"None":aiTask.c_str());if(ImGui::Button("Clear context"))aiTask.clear();if(!aiFuture.valid()&&ImGui::Button("Confirm and request")){auto split=engine.split(editor.draft);auto text=split.editable?split.body:editor.draft,ctx=aiTask,model=S(localAI?localModel:aiModel),t=S(tasks[task]);aiCanApply=split.editable&&(task==0||task==1||task==2||task==5);aiPrefix=split.prefix;auto local=localAI;auto port=localPort;aiDraft=editor.draft;aiResult.clear();aiFuture=std::async(std::launch::async,[text,ctx,model,t,local,port]{return local?local_ai_request((unsigned short)port,model,t,text,ctx):ai_request(model,t,text,ctx);});ImGui::CloseCurrentPopup();}ImGui::EndPopup();}
 if(aiFuture.valid()&&aiFuture.wait_for(std::chrono::milliseconds(0))==std::future_status::ready){try{aiResult=aiFuture.get();}catch(const std::exception& e){status=e.what();}catch(...){status="AI request failed";}}if(!aiResult.empty()){ImGui::TextWrapped("AI: %s",aiResult.c_str());if(aiCanApply&&editor.draft==aiDraft&&ImGui::SmallButton("Use result")){changeDraft(aiPrefix+aiResult);aiResult.clear();}ImGui::SameLine();if(ImGui::SmallButton("Copy result"))ImGui::SetClipboardText(aiResult.c_str());ImGui::SameLine();if(ImGui::SmallButton("Dismiss"))aiResult.clear();}ImGui::TextWrapped("%s",status.c_str());ImGui::TextDisabled("T/F6/F9 editor | F8 native fallback | Tab accept | Ctrl+Right word | Esc close");}ImGui::End();}
-bool initializeRenderer(dl::CChat* chat){if(!valid(chat)||!chat->m_pDevice)return false;auto dev=chat->m_pDevice;D3DDEVICE_CREATION_PARAMETERS cp{};if(FAILED(dev->GetCreationParameters(&cp))||!cp.hFocusWindow||GetWindowThreadProcessId(cp.hFocusWindow,nullptr)!=GetCurrentThreadId())return false;device=dev;window=cp.hFocusWindow;gameThread=GetCurrentThreadId();IMGUI_CHECKVERSION();context=ImGui::CreateContext();ImGui::SetCurrentContext(context);ImGui::GetIO().IniFilename=nullptr;ImGui::StyleColorsDark();if(!ImGui_ImplWin32_Init(window)){ImGui::DestroyContext(context);context=nullptr;return false;}if(!ImGui_ImplDX9_Init(device)){ImGui_ImplWin32_Shutdown();ImGui::DestroyContext(context);context=nullptr;return false;}if(!SetWindowSubclass(window,subclass,subclassId,0)){ImGui_ImplDX9_Shutdown();ImGui_ImplWin32_Shutdown();ImGui::DestroyContext(context);context=nullptr;return false;}ready=true;note("Native renderer initialized. F8 restores stock chat.");return true;}
-void __fastcall onDraw(dl::CChat* chat,void*){if(failed||!enabled){originalDraw(chat);return;}try{ContextGuard guard;if(!valid(chat)||chat!=dl::RefChat()||(!ready&&!initializeRenderer(chat))||GetCurrentThreadId()!=gameThread||device!=chat->m_pDevice||deviceLost){originalDraw(chat);return;}ImGui::SetCurrentContext(context);if(opened&&modal())closeEditor();auto input=dl::RefInputBox();if(modal()||GetForegroundWindow()!=window||!valid(input)||input->m_bEnabled){if(opened)closeEditor();originalDraw(chat);return;}if(FAILED(device->TestCooperativeLevel())){if(opened)closeEditor();originalDraw(chat);return;}capture(chat);ImGui_ImplDX9_NewFrame();ImGui_ImplWin32_NewFrame();ImGui::NewFrame();drawUI();ImGui::Render();ImGui_ImplDX9_RenderDrawData(ImGui::GetDrawData()); // suppress stock Draw only after rendering succeeds
+bool initializeRenderer(dl::CChat* chat){if(!valid(chat)||!chat->m_pDevice)return false;auto dev=chat->m_pDevice;D3DDEVICE_CREATION_PARAMETERS cp{};if(FAILED(dev->GetCreationParameters(&cp))||!cp.hFocusWindow||GetWindowThreadProcessId(cp.hFocusWindow,nullptr)!=GetCurrentThreadId())return false;device=dev;window=cp.hFocusWindow;gameThread=GetCurrentThreadId();IMGUI_CHECKVERSION();context=ImGui::CreateContext();ImGui::SetCurrentContext(context);ImGui::GetIO().IniFilename=nullptr;ImGui::StyleColorsDark();if(!ImGui_ImplWin32_Init(window)){ImGui::DestroyContext(context);context=nullptr;return false;}if(!ImGui_ImplDX9_Init(device)){ImGui_ImplWin32_Shutdown();ImGui::DestroyContext(context);context=nullptr;return false;}if(!SetWindowSubclass(window,subclass,subclassId,0)){ImGui_ImplDX9_Shutdown();ImGui_ImplWin32_Shutdown();ImGui::DestroyContext(context);context=nullptr;return false;}queueHook=SetWindowsHookExW(WH_GETMESSAGE,gameQueue,nullptr,gameThread);if(!queueHook)note("Native queued shortcut hook unavailable; window shortcut fallback remains active. Win32 error: "+std::to_string(GetLastError()));else note("Native queued shortcut hook installed on the game thread.");ready=true;note("Native renderer initialized. F8 restores stock chat.");return true;}
+void __fastcall onDraw(dl::CChat* chat,void*){if(failed||!enabled){originalDraw(chat);return;}try{ContextGuard guard;if(!valid(chat)||chat!=dl::RefChat()||(!ready&&!initializeRenderer(chat))||GetCurrentThreadId()!=gameThread||device!=chat->m_pDevice||deviceLost){originalDraw(chat);return;}ImGui::SetCurrentContext(context);if(opened&&modal())closeEditor();auto input=dl::RefInputBox();if(modal()||GetForegroundWindow()!=window||!valid(input)||input->m_bEnabled){if(opened)closeEditor();originalDraw(chat);return;}if(FAILED(device->TestCooperativeLevel())){if(opened)closeEditor();originalDraw(chat);return;}capture(chat);ImGui_ImplDX9_NewFrame();ImGui_ImplWin32_NewFrame();ImGui::NewFrame();drawUI();ImGui::Render();ImGui_ImplDX9_RenderDrawData(ImGui::GetDrawData());rendered=true; // suppress stock Draw only after rendering succeeds
 dispatchSubmission();
 }catch(...){failed=true;enabled=false;try{if(opened)closeEditor();note("Native renderer exception; stock chat restored.");}catch(...){}originalDraw(chat);}}
-void __fastcall onLost(dl::CChat* chat,void*){if(ready&&GetCurrentThreadId()==gameThread){ContextGuard guard;ImGui::SetCurrentContext(context);if(opened)try{closeEditor();}catch(...){}ImGui_ImplDX9_InvalidateDeviceObjects();deviceLost=true;}originalLost(chat);}
+void __fastcall onLost(dl::CChat* chat,void*){if(ready&&GetCurrentThreadId()==gameThread){ContextGuard guard;ImGui::SetCurrentContext(context);if(opened)try{closeEditor();}catch(...){}ImGui_ImplDX9_InvalidateDeviceObjects();deviceLost=true;rendered=false;openGesture.reset();fallbackTScan=0;}originalLost(chat);}
 void __fastcall onReset(dl::CChat* chat,void*){originalReset(chat);if(ready&&GetCurrentThreadId()==gameThread){ContextGuard guard;ImGui::SetCurrentContext(context);deviceLost=!ImGui_ImplDX9_CreateDeviceObjects();}}
 DWORD WINAPI bootstrap(void*){try{wchar_t path[32768]{};GetModuleFileNameW(nullptr,path,32768);root=fs::path(path).parent_path()/L"Lexi";ini=root/L"Lexi.ini";if(!flag(L"NativeEnabled"))return 0;HMODULE self=nullptr;if(!GetModuleHandleExW(GET_MODULE_HANDLE_EX_FLAG_FROM_ADDRESS|GET_MODULE_HANDLE_EX_FLAG_PIN,reinterpret_cast<LPCWSTR>(&bootstrap),&self))return 0;HMODULE mod=nullptr;for(int i=0;i<600&&!mod;++i){mod=GetModuleHandleW(L"samp.dll");if(!mod)Sleep(100);}if(!mod||!verify(mod)){note("Native hooks not installed: exact build not approved or memory validation failed.");return 0;}if(!engine.load(root/"data")){note("Language data missing; native disabled.");return 0;}auto server=cfg(L"ServerProfile",L"Default");if(server.find_first_not_of("ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789_-")!=S::npos)server="Default";scopeName=server+"/Native";engine.load_server_commands(root/"servers"/server/"commands.tsv");for(auto file:{root/"data"/"aliases.tsv",root/"servers"/server/"aliases.tsv"}){std::ifstream f(file);S line;while(std::getline(f,line)){if(!line.empty()&&line.back()=='\r')line.pop_back();auto v=fields(line);if(v.size()==2)aliases[lower(v[0])]=v[1];}}keywords=fields(cfg(L"Keywords"),',');if(auto mention=cfg(L"Mention");!mention.empty())keywords.push_back(mention);autoCorrect=flag(L"AutoCorrect",1);learning=flag(L"Learn");record=flag(L"ArchiveChat");streamer=flag(L"Streamer");fade=flag(L"SmartFade");grammarEnabled=flag(L"Grammar",1);grammarPort=GetPrivateProfileIntW(L"Lexi",L"GrammarPort",8081,ini.c_str());grammarLanguage=cfg(L"GrammarLanguage",L"en-US");localAI=flag(L"LocalAI");localPort=GetPrivateProfileIntW(L"Lexi",L"LocalAIPort",11434,ini.c_str());auto model=cfg(L"Model",L"gpt-4.1-mini");strncpy_s(aiModel,sizeof aiModel,model.c_str(),_TRUNCATE);model=cfg(L"LocalAIModel");strncpy_s(localModel,sizeof localModel,model.c_str(),_TRUNCATE);if(learning||record){archive=std::make_unique<Archive>(root/"native.sqlite");if(record)session=archive->begin(server);}std::ifstream draft(root/"native-draft.txt",std::ios::binary);S text((std::istreambuf_iterator<char>(draft)),{});if(text.size()<=4096)editor.insert(text);
 if(MH_Initialize()!=MH_OK){note("MinHook initialization failed.");return 0;}auto base=reinterpret_cast<uintptr_t>(mod);auto draw=(void*)(base+DrawRva),lost=(void*)(base+LostRva),reset=(void*)(base+ResetRva);if(MH_CreateHook(draw,reinterpret_cast<void*>(&onDraw),reinterpret_cast<void**>(&originalDraw))!=MH_OK||MH_CreateHook(lost,reinterpret_cast<void*>(&onLost),reinterpret_cast<void**>(&originalLost))!=MH_OK||MH_CreateHook(reset,reinterpret_cast<void*>(&onReset),reinterpret_cast<void**>(&originalReset))!=MH_OK||MH_QueueEnableHook(draw)!=MH_OK||MH_QueueEnableHook(lost)!=MH_OK||MH_QueueEnableHook(reset)!=MH_OK||MH_ApplyQueued()!=MH_OK){MH_DisableHook(MH_ALL_HOOKS);MH_Uninitialize();note("Native hooks not installed: MinHook failed.");return 0;}note("0.3.DL-1 hooks installed; waiting for CChat::Draw.");}catch(const std::exception& e){note(e.what());}catch(...){note("Native startup failed.");}return 0;}
