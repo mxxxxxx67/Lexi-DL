@@ -8,8 +8,8 @@ Develop on `lexi-source-migration`. Keep `main` stable. Passing Windows x86 CI m
 | DL-02 | P0 | Native editor and submission | Verify clean startup and cursor restoration, one explicit send for plain text and permitted commands, draft retention and no ghost text leakage. |
 | DL-03 | P0 | Reproducible test packages | CI builds the triggering commit and bundles the ASI, data, setup guide and commit ID. Keep exact client checks and native opt-in. |
 | DL-04 | P1 | Grammar correction | Existing offline and optional LanguageTool paths. Add RP and command-prefix fixtures; make each suggested edit independently reviewable. |
-| DL-05 | P1 | Ghost-text prediction | Existing inline prediction with acceptance. Test partial acceptance, caret movement, ranking, and mid-line editing; never send unaccepted text. |
-| DL-06 | P1 | Contextual synonyms and vocabulary | Existing synonym data and lookup. Rank by neighboring words and register, preserve casing and command arguments, and explain meaningful tone shifts. |
+| DL-05 | P1 | Ghost-text prediction | Protected spans and sentence breaks now suppress misleading ghosts. Verify partial acceptance, caret movement, ranking, and mid-line editing; never send unaccepted text. |
+| DL-06 | P1 | Contextual synonyms and vocabulary | Common senses now use adjacent words, explain the match, and preserve casing and command arguments. Expand the offline vocabulary and verify register in context. |
 | DL-07 | P1 | Rephrasing | Existing rewrite modes. Improve natural, radio and RP regression coverage; preview changes and preserve intent and command syntax. |
 | DL-08 | P2 | Translation | Existing opt-in AI task. Add explicit source/target selection and preview, preserve the prefix, require explicit consent before remote processing, and never auto-send. |
 | DL-09 | P2 | Runtime edge cases | Investigate duplicate feed lines, DX9 reset/device loss, Unicode/IME and 128-byte ANSI limits separately; do not weaken the pinned DLL checks. |

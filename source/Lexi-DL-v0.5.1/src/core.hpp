@@ -22,6 +22,8 @@ class Engine {
  std::unordered_map<std::string,int> freq,learned,commands;
  std::unordered_map<std::string,std::pair<std::string,bool>> fixes;
  std::unordered_map<std::string,std::vector<std::string>> syn,next;
+ struct SynonymContext {bool left; std::string neighbor; std::vector<std::string> choices;};
+ std::unordered_map<std::string,std::vector<SynonymContext>> contextualSyn;
  std::unordered_map<std::string,int> learnedPairs;
  std::vector<std::string> phrases;
  std::map<std::string,std::vector<std::pair<std::string,std::string>>> rules;
