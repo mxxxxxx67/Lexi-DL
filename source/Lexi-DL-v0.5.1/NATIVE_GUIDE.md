@@ -21,7 +21,7 @@ Use the commit ID in `BUILD_COMMIT.txt` when reporting a result. The native pack
 2. Press Esc, check that game controls return, and try F6 and F9 separately. Use F8 to restore stock chat and confirm T opens the stock box; close it before switching back.
 3. Repeat after alt-tab, and check that an active scoreboard, pause menu, or server dialog keeps its own input. On a permitted private server, send one harmless test line and confirm it appears only once.
 
-If T still opens stock chat, note whether F6 opens Lexi and share the `Native queued shortcut hook...` and `Queued T...` lines from `Lexi/native.log`. If there are no renderer or hook lines, include the startup diagnostics. The shortcut logger does not record key streams or chat text.
+If T still opens stock chat, note whether the Lexi panel is visible and F6 works with stock chat closed. Share only the startup and shortcut lines from `Lexi/native.log`, especially any `passed to stock` reason. Replacing the bundle may overwrite an opted-in `Lexi.ini` with the default `NativeEnabled=0` file. A missing log can also mean the ASI loader never ran the plugin. The shortcut logger does not record key streams or chat text.
 
 ## Acceptance testing (not performed by CI)
 
