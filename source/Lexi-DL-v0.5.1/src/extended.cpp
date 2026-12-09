@@ -7,7 +7,19 @@
 #include <stdexcept>
 namespace lexi {
 using S=std::string;
-S detect_mode(const S& s){auto l=lower(s);auto p=l.substr(0,l.find_first_of(" \t"));if(p=="/me"||p=="/do"||p=="/ame"||p=="/ado")return "Descriptive RP";if(p=="/r"||p=="/radio"||p=="/d")return "Radio";if(p=="/b"||p=="/o"||p=="/pm")return "Casual";return "Natural English";}
+S detect_mode(const S& s) {
+    const auto start = s.find_first_not_of(" \t");
+    if (start == S::npos || s[start] != '/') return "Natural English";
+    const auto end = s.find_first_of(" \t", start);
+    const auto command = lower(s.substr(start, end == S::npos ? S::npos : end - start));
+    if (command == "/me" || command == "/do" || command == "/ame" || command == "/ado")
+        return "Descriptive RP";
+    if (command == "/r" || command == "/radio" || command == "/d" ||
+        command == "/dep" || command == "/department")
+        return "Radio";
+    if (command == "/b" || command == "/o" || command == "/pm") return "Casual";
+    return "Natural English";
+}
 std::vector<Edit> contextual_issues(const Engine& engine,const S& s){auto p=engine.split(s);std::vector<Edit> out;if(!p.editable)return out;struct Rule{const char* pattern;const char* replacement;const char* kind;const char* explanation;};static const Rule rules[]={
  {R"(\bI could of\b)","I could have","grammar","Use have after a modal verb."},{R"(\bI should of\b)","I should have","grammar","Use have after a modal verb."},{R"(\bwould of been\b)","would have been","grammar","Use have after a modal verb."},{R"(\byour welcome\b)","you're welcome","grammar","The conventional reply is you're welcome."},{R"(\btheir is no\b)","there is no","grammar","Use existential there, not possessive their."},{R"(\btheir are no\b)","there are no","grammar","Use existential there, not possessive their."},{R"(\bin a very quick manner\b)","quickly","style","A concise alternative."},{R"(\bat this point in time\b)","now","style","A concise alternative."},{R"(\bfor all intensive purposes\b)","for all intents and purposes","grammar","Conventional idiom."},{R"(\breturn back\b)","return","style","Back may be redundant."}};
  static const std::regex protectedRx(R"(https?://\S+|www\.\S+|\S+@\S+|\b\w*[_0-9]\w*\b|\{[0-9A-Fa-f]{6,8}\})",std::regex::icase);std::vector<std::pair<size_t,size_t>> protectedRanges;for(std::sregex_iterator i(p.body.begin(),p.body.end(),protectedRx),end;i!=end;++i)protectedRanges.push_back({size_t(i->position()),size_t(i->position()+i->length())});auto add=[&](size_t a,size_t b,std::vector<S> c,S k,S why){for(auto range:protectedRanges)if(a<range.second&&b>range.first)return;out.push_back({a+p.prefix.size(),b+p.prefix.size(),p.body.substr(a,b-a),c,k,why});};for(auto& rule:rules){std::regex rx(rule.pattern,std::regex::icase);for(std::sregex_iterator i(p.body.begin(),p.body.end(),rx),end;i!=end;++i){S v=rule.replacement;if(!v.empty()&&std::isupper((unsigned char)i->str()[0]))v[0]=char(std::toupper((unsigned char)v[0]));add(i->position(),i->position()+i->length(),{v},rule.kind,rule.explanation);}}
