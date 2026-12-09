@@ -15,6 +15,7 @@
 #include <sampapi/0.3.DL-1/CGame.h>
 #include "native_feed.hpp"
 #include "native_chat_open.hpp"
+#include "native_composer_hint.hpp"
 #include "editor_model.hpp"
 #include "grammar.hpp"
 #include "ai.hpp"
@@ -255,6 +256,7 @@ void drawUI(){
         if(ImGui::SmallButton("Close")){closeEditor();ImGui::End();return;}
         ImGui::Separator();
 
+        ImGui::TextDisabled("Feed filters (incoming only)");
         const char* names[]={"All","IC","OOC","Faction","PM","System"};
         bool first=true;
         for(const char* name:names){
@@ -297,6 +299,8 @@ bool bottom=ImGui::GetScrollY()>=ImGui::GetScrollMaxY()-3;int id=0;for(auto& r:r
         if(!opened){ImGui::End();return;}
 
         const auto draft=expand_alias(editor.draft,aliases);
+        const auto routeHint=native_composer_hint(draft);
+        ImGui::TextWrapped("%s",routeHint.c_str());
         bool lossy=false;
         auto wideDraft=widen(draft,CP_UTF8);
         auto wire=narrow(wideDraft,CP_ACP,&lossy);
