@@ -23,6 +23,10 @@ Use the commit ID in `BUILD_COMMIT.txt` when reporting a result. The native pack
 
 If T still opens stock chat, note whether the Lexi panel is visible and F6 works with stock chat closed. Share only the startup and shortcut lines from `Lexi/native.log`, especially any `passed to stock` reason. Replacing the bundle may overwrite an opted-in `Lexi.ini` with the default `NativeEnabled=0` file. A missing log can also mean the ASI loader never ran the plugin. The shortcut logger does not record key streams or chat text.
 
+### Feed privacy
+
+**Hide incoming PMs** hides the PM tab and messages Lexi recognizes as PMs in its own feed. It does not hide drafts, AI context/results, or stock chat, and does not change archiving. The checkbox lasts for this session; the `Streamer` INI setting supplies the startup value. This is not a screen-share privacy mode.
+
 ## Acceptance testing (not performed by CI)
 
 - Check stock behavior with NativeEnabled=0, missing/incorrect hash, and F8. Confirm no native hook activation without approval.

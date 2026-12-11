@@ -282,8 +282,11 @@ void drawUI(){
         nextInline(filterWidth);
         if(ImGui::Button("Feed settings"))ImGui::OpenPopup("feed_settings");
         if(ImGui::BeginPopup("feed_settings")){
-            const bool changed=ImGui::Checkbox("Streamer mode",&streamer);
+            const bool changed=ImGui::Checkbox("Hide incoming PMs",&streamer);
             if(changed&&streamer&&channel=="PM")channel="All";
+            ImGui::PushTextWrapPos(ImGui::GetCursorPosX()+270.f);
+            ImGui::TextDisabled("Lexi feed only. Drafts, AI panels, and stock chat are not hidden. This change lasts until restart.");
+            ImGui::PopTextWrapPos();
             ImGui::Checkbox("Fade older messages",&fade);
             ImGui::EndPopup();
         }
