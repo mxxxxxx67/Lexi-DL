@@ -96,7 +96,35 @@ Edit Engine::predict(const S& s,size_t cur) const{cur=std::min(cur,s.size());Edi
  for(size_t count=std::min<size_t>(3,ts.size());count>0;--count){auto context=lower(s.substr(ts[ts.size()-count].a,a-ts[ts.size()-count].a));if(context.empty()||context.back()!=' ')continue;for(auto& phrase:phrases)if(phrase.rfind(context,0)==0)append(phrase.substr(context.size()));}
  auto it=next.find(lower(ts.back().s));if(it!=next.end())for(auto& v:it->second)append(v);}if(pre.size()>=2){std::vector<S> cand;for(auto it=std::lower_bound(sorted.begin(),sorted.end(),pre);it!=sorted.end()&&it->rfind(pre,0)==0;++it)if(freq.count(*it)||learned.count(*it))cand.push_back(*it);auto score=[&](const S& v){auto f=freq.find(v);auto l=learned.find(v);return (f==freq.end()?0:f->second)+(l==learned.end()?0:20*l->second);};std::sort(cand.begin(),cand.end(),[&](auto& x,auto& y){return score(x)==score(y)?x<y:score(x)>score(y);});for(auto& x:cand){append(x);if(e.choices.size()>=6)break;}}if(e.choices.size()>6)e.choices.resize(6);for(auto& x:e.choices)x=casing(e.word,x);return e;}
 S Engine::autocorrect(const S& s,bool all) const{auto p=split(s);if(!p.editable)return s;S out=s;auto ts=tokens(s,p.prefix.size());for(auto i=ts.rbegin();i!=ts.rend();++i){auto f=fixes.find(lower(i->s));if(f!=fixes.end()&&f->second.second&&!custom.count(lower(i->s))&&(all||(i->b<s.size()&&(space(s[i->b])||S(".,!?;:").find(s[i->b])!=S::npos))))out.replace(i->a,i->b-i->a,casing(i->s,f->second.first));}return out;}
-S Engine::rewrite(const S& s,const S& mode) const{auto p=split(s);if(!p.editable)return s;S out=autocorrect(s,true);p=split(out);auto ts=tokens(out,p.prefix.size());for(auto i=ts.rbegin();i!=ts.rend();++i)if(i->s=="i")out.replace(i->a,1,"I");auto it=rules.find(mode);if(it!=rules.end())for(auto& rule:it->second){auto t=tokens(out,p.prefix.size());auto n=fields(rule.first,' ').size();for(int i=int(t.size())-int(n);i>=0;--i){size_t a=t[i].a,b=t[i+n-1].b;if(lower(out.substr(a,b-a))==rule.first)out.replace(a,b-a,casing(out.substr(a,b-a),rule.second));}}return out;}
+// "Around" may introduce an object (e.g. "the corner"). Only expand
+// these phrasal verbs at the end of the draft, with optional punctuation.
+static bool ends_standalone_action(const S& text,size_t end) {
+    while(end<text.size()&&space(text[end]))++end;
+    if(end<text.size()&&S(".!?").find(text[end])!=S::npos)++end;
+    while(end<text.size()&&space(text[end]))++end;
+    return end==text.size();
+}
+S Engine::rewrite(const S& s,const S& mode) const {
+    auto p=split(s);
+    if(!p.editable)return s;
+    S out=autocorrect(s,true);
+    p=split(out);
+    auto ts=tokens(out,p.prefix.size());
+    for(auto i=ts.rbegin();i!=ts.rend();++i)if(i->s=="i")out.replace(i->a,1,"I");
+    auto it=rules.find(mode);
+    if(it!=rules.end())for(const auto& rule:it->second) {
+        auto t=tokens(out,p.prefix.size());
+        auto n=fields(rule.first,' ').size();
+        const bool needs_end=rule.first=="looks around"||rule.first=="turns around";
+        for(int i=int(t.size())-int(n);i>=0;--i) {
+            size_t a=t[i].a,b=t[i+n-1].b;
+            if(needs_end&&!ends_standalone_action(out,b))continue;
+            const S original=out.substr(a,b-a);
+            if(lower(original)==rule.first)out.replace(a,b-a,casing(original,rule.second));
+        }
+    }
+    return out;
+}
 void Engine::add_word(S s){s=lower(s);if(s.empty()||s.find_first_of("\r\n\t")!=S::npos)return;if(custom.insert(s).second){std::ofstream f(root/"user_dictionary.txt",std::ios::app);f<<s<<'\n';}}
 void Engine::learn(const S& s){auto p=split(s);if(!p.editable)return;auto ts=tokens(s,p.prefix.size());for(size_t i=0;i<ts.size();++i){auto& t=ts[i];if(known(t.s))learned[lower(t.s)]=std::min(100000,learned[lower(t.s)]+1);if(i&&known(t.s)&&known(ts[i-1].s)&&s.substr(ts[i-1].b,t.a-ts[i-1].b)==" "){auto k=lower(ts[i-1].s+" "+t.s);if(learnedPairs.count(k)||learnedPairs.size()<20000)learnedPairs[k]=std::min(100000,learnedPairs[k]+1);}}std::ofstream pairFile(root/"learned_pairs.tsv",std::ios::trunc);for(auto& x:learnedPairs)pairFile<<x.first<<'\t'<<x.second<<'\n';std::ofstream f(root/"learned.tsv",std::ios::trunc);for(auto& x:learned)f<<x.first<<'\t'<<x.second<<'\n';}
 Message parse_message(S s){Message m{s,"",s,"IC"};static const std::regex stamp(R"(^\[([0-9]{2}:[0-9]{2}:[0-9]{2})\]\s*)");std::smatch a;if(std::regex_search(s,a,stamp)){m.stamp=a[1];m.text=s.substr(a.length());}auto l=lower(m.text);if(l.find("pm from ")!=S::npos||l.find("pm to ")!=S::npos||l.find("private message")!=S::npos)m.channel="PM";else if(l.find("((")!=S::npos||l.find("[ooc]")!=S::npos)m.channel="OOC";else if(l.find("[sapd]")!=S::npos||l.find("[fbi]")!=S::npos||l.find("[radio]")!=S::npos||l.find("[faction]")!=S::npos||l.find("[ems]")!=S::npos)m.channel="Faction";else if(l.rfind("[system]",0)==0||l.rfind("server:",0)==0||l.rfind("[info]",0)==0)m.channel="System";return m;}
