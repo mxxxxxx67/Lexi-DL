@@ -17,4 +17,10 @@ Develop on `lexi-source-migration`. Keep `main` stable. Passing Windows x86 CI m
 | DL-09 | P2 | Runtime edge cases | Investigate duplicate feed lines, DX9 reset/device loss, Unicode/IME and 128-byte ANSI limits separately; do not weaken the pinned DLL checks. |
 | DL-10 | P1 | In-game overlay redesign | Compact charcoal and lavender HUD, composer with real encoded-byte budget, secondary tools grouped. Check small resolutions, draft recall (DL-02a), PM preparation (DL-02b), privacy controls and explicit sending in-game. PM filter + bare text shows Plain chat; All filter + /pm 42 shows its draft command; switching filters never edits text; /dep keeps its prefix after rewrite. With synthetic public and PM rows, Hide incoming PMs hides the PM tab and rows Lexi classifies as PM, not the public row, composer, or AI panels. Verify the UI toggle resets to the configured INI value on restart. |
 
+### DL-08 acceptance: outgoing translation that cannot be sent
+
+- Check the exact candidate (protected prefix and arguments plus translated body) using the same lossless code-page conversion, single-line rule and 128-byte budget as native Send. If the result cannot be sent, keep the current draft and preview intact, explain why, and offer Copy and Dismiss without offering Apply.
+- Use a stub provider: `/pm 42 ` (seven ASCII bytes) plus a 121-byte ASCII body can be applied; a 122-byte body must remain preview-only. For a Windows-1252 fixture, a Japanese result must remain copyable as Unicode without replacing the draft. Check preview glyph rendering separately from copy and send support.
+- A stale result cannot change an edited draft. A valid result still requires a deliberate Apply and a separate Send. Test selected-line-only input for incoming translation, and do not send other players' chat to a provider without explicit opt-in.
+
 Record the exact package commit and live test result here (or in a linked issue) before marking runtime work complete.
